@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Microwave Map · UMass Amherst (unofficial)</title>
+  <meta name="description" content="Find the nearest microwave on the UMass Amherst campus, and add the ones that are missing. Unofficial and student-run.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C2410C'/%3E%3Crect x='6' y='9' width='20' height='14' rx='2.500' fill='%23fff'/%3E%3Crect x='8.500' y='11.500' width='11' height='9' rx='1.200' fill='%23C2410C'/%3E%3Ccircle cx='22.800' cy='13.500' r='1.200' fill='%23C2410C'/%3E%3Ccircle cx='22.800' cy='18' r='1.200' fill='%23C2410C'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-mode="browse">
+
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="34" height="34"><rect width="32" height="32" rx="8" fill="currentColor"/><rect x="6" y="9" width="20" height="14" rx="2.500" fill="#fff"/><rect x="8.500" y="11.500" width="11" height="9" rx="1.200" fill="currentColor"/><circle cx="22.800" cy="13.500" r="1.200" fill="currentColor"/><circle cx="22.800" cy="18" r="1.200" fill="currentColor"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>Microwave Map</h1>
+        <p>UMass Amherst · unofficial</p>
+      </div>
+    </div>
+    <button id="addBtn" class="btn btn--primary" type="button" aria-label="Add a microwave"><span class="wide">+ Add a microwave</span><span class="narrow">+ Add</span></button>
+  </header>
+
+  <div class="app">
+    <section class="mapwrap" aria-label="Map of microwaves">
+      <div id="map"></div>
+
+      <button id="recenterBtn" class="mapbtn" type="button" aria-label="Show my location on the map" title="Show my location">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+
+      <div class="crosshair" aria-hidden="true">
+        <svg viewBox="0 0 34 44" width="44" height="57"><path d="M17 43c7-9.500 14-16.600 14-25A14 14 0 1 0 3 18c0 8.400 7 15.500 14 25z" fill="#C2410C" stroke="#fff" stroke-width="2"/><rect x="9" y="11.500" width="16" height="11" rx="2" fill="#fff"/><rect x="11" y="13.500" width="8.500" height="7" rx="1" fill="#C2410C"/><circle cx="22" cy="15.200" r="1" fill="#C2410C"/><circle cx="22" cy="18.800" r="1" fill="#C2410C"/></svg>
+      </div>
+
+      <div class="placebar" role="group" aria-label="Place the new microwave">
+        <p><strong>Where is it?</strong> Drag the map until the pin sits on the spot.</p>
+        <div class="placebar-actions">
+          <button id="placeCancel" class="btn" type="button">Cancel</button>
+          <button id="placeHere" class="btn" type="button">Go to my location</button>
+          <button id="placeOk" class="btn btn--primary" type="button">Place pin here</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel" data-open="false" aria-label="Microwaves">
+      <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="panelBody">
+        <span class="handle-bar" aria-hidden="true"></span>
+        <span class="sr-only" id="handleLabel">Show more of the list</span>
+      </button>
+
+      <div class="panel-head">
+        <div id="banner" class="banner" hidden></div>
+        <div class="origin">
+          <button id="locateBtn" class="btn btn--primary" type="button">Near me</button>
+          <input id="originInput" type="text" list="buildingList" autocomplete="off" spellcheck="false"
+                 placeholder="or type the building you're in" aria-label="Building you're in">
+        </div>
+        <p id="originStatus" class="origin-status" role="status"></p>
+        <div class="summary-row">
+          <p id="summary" class="summary"></p>
+          <label class="check"><input id="hideRestricted" type="checkbox"> Hide restricted</label>
+        </div>
+      </div>
+
+      <div class="panel-scroll" id="panelBody">
+        <ul id="list" class="list"></ul>
+        <footer class="fine">
+          <ul class="legend" aria-label="Pin colours">
+            <li><i class="dot dot--ok"></i>Confirmed</li>
+            <li><i class="dot dot--unverified"></i>Unverified</li>
+            <li><i class="dot dot--warn"></i>Problem reported</li>
+            <li><i class="dot dot--gone"></i>Removed</li>
+          </ul>
+          <p>Everything here is reported by students, so it can be out of date. If you visit one, tap it and say what you found.</p>
+          <p>Unofficial student project, not affiliated with UMass Amherst. Your location is only used in your browser to sort the list.</p>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <datalist id="buildingList"></datalist>
+
+  <dialog id="addDialog" class="dialog" aria-labelledby="addTitle">
+    <form id="addForm" novalidate>
+      <header class="dialog-head">
+        <h2 id="addTitle">Add a microwave</h2>
+        <button type="button" id="addClose" class="iconbtn" aria-label="Cancel">&times;</button>
+      </header>
+
+      <div id="dupes" class="dupes" hidden></div>
+
+      <label class="field">
+        <span class="field-label">Building</span>
+        <input name="building" type="text" list="buildingList" maxlength="80" autocomplete="off" required>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Floor <em>optional</em></span>
+        <input name="floor" type="text" maxlength="30" autocomplete="off" placeholder="e.g. 1st floor, basement">
+      </label>
+
+      <label class="field">
+        <span class="field-label">Where exactly?</span>
+        <input name="spot" type="text" maxlength="160" autocomplete="off" required placeholder="e.g. by the vending machines at the east entrance">
+      </label>
+
+      <fieldset class="choice">
+        <legend>How many?</legend>
+        <label><input type="radio" name="qty" value="one" checked> One</label>
+        <label><input type="radio" name="qty" value="few"> A few</label>
+      </fieldset>
+
+      <fieldset class="choice">
+        <legend>Who can use it?</legend>
+        <label><input type="radio" name="access" value="open" checked> Anyone</label>
+        <label><input type="radio" name="access" value="restricted"> Only certain students or staff</label>
+      </fieldset>
+
+      <label class="field">
+        <span class="field-label">Notes <em>optional</em></span>
+        <textarea name="notes" rows="2" maxlength="280" placeholder="Anything useful: lines at noon, a fridge nearby, when the room is open"></textarea>
+      </label>
+
+      <p class="hint">It appears for everyone right away, marked Unverified until someone else confirms it.</p>
+      <p id="addError" class="error" role="alert" hidden></p>
+
+      <footer class="dialog-foot">
+        <button type="button" id="addBack" class="btn">Move pin</button>
+        <button type="submit" id="addSubmit" class="btn btn--primary">Add microwave</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js"></script>
+  <script src="buildings.js"></script>
+  <script src="seeds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
